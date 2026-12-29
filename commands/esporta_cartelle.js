@@ -52,41 +52,76 @@ module.exports = {
             let aggiornate = 0;
             let saltate = 0;
 
-            for (const thread of threads.values()) {
+            
+for (const thread of threads.values()) {
 
-                // Recupera il messaggio iniziale del post
-                const messaggio = await thread.fetchStarterMessage();
+    // Recupera tutti i messaggi del post, anche oltre i primi 100
+    let messaggi = [];
+    let ultimoId = null;
 
-                const embed = messaggio?.embeds?.[0];
+    while (true) {
+        const opzioni = { limit: 100 };
 
-                if (!embed || !embed.description) {
-    console.log(
-        `⚠️ Cartella saltata: ${thread.name} | ID: ${thread.id} | Motivo: ${
-            !embed ? 'Embed mancante' : 'Descrizione mancante'
-        }`
+        if (ultimoId) {
+            opzioni.before = ultimoId;
+        }
+
+        const pagina = await thread.messages.fetch(opzioni);
+
+        if (pagina.size === 0) break;
+
+        messaggi.push(...pagina.values());
+
+        ultimoId = pagina.last().id;
+
+        if (pagina.size < 100) break;
+    }
+
+    // Ordina i messaggi dal più vecchio al più recente
+    messaggi.sort((a, b) => a.createdTimestamp - b.createdTimestamp);
+
+    // Recupera descrizione dell'embed e contenuto dei messaggi
+    const contenuti = [];
+
+    for (const messaggio of messaggi) {
+
+        if (messaggio.content) {
+            contenuti.push(messaggio.content);
+        }
+
+        for (const embed of messaggio.embeds) {
+            if (embed.description) {
+                contenuti.push(embed.description);
+            }
+        }
+    }
+
+    const descrizione = contenuti.join('\n\n');
+
+    if (!descrizione.trim()) {
+        console.log(`Cartella senza contenuto: ${thread.name}`);
+        saltate++;
+        continue;
+    }
+
+    const risultato = await CartellaClinica.updateOne(
+        { threadId: thread.id },
+        {
+            $set: {
+                titolo: thread.name,
+                descrizione: descrizione
+            }
+        },
+        { upsert: true }
     );
 
-    saltate++;
-    continue;
+    if (risultato.upsertedCount > 0) {
+        inserite++;
+    } else if (risultato.modifiedCount > 0) {
+        aggiornate++;
+    }
 }
 
-                const risultato = await CartellaClinica.updateOne(
-                    { threadId: thread.id },
-                    {
-                        $set: {
-                            titolo: thread.name,
-                            descrizione: embed.description
-                        }
-                    },
-                    { upsert: true }
-                );
-
-                if (risultato.upsertedCount > 0) {
-                    inserite++;
-                } else if (risultato.modifiedCount > 0) {
-                    aggiornate++;
-                }
-            }
 
             await interaction.editReply({
                 content:
