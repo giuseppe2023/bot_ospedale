@@ -1,6 +1,11 @@
 const mongoose = require('mongoose');
 
 const cartellaClinicaSchema = new mongoose.Schema({
+    threadId: {
+        type: String,
+        required: true,
+        unique: true
+    },
     titolo: {
         type: String,
         required: true
