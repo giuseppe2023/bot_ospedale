@@ -60,9 +60,15 @@ module.exports = {
                 const embed = messaggio?.embeds?.[0];
 
                 if (!embed || !embed.description) {
-                    saltate++;
-                    continue;
-                }
+    console.log(
+        `⚠️ Cartella saltata: ${thread.name} | ID: ${thread.id} | Motivo: ${
+            !embed ? 'Embed mancante' : 'Descrizione mancante'
+        }`
+    );
+
+    saltate++;
+    continue;
+}
 
                 const risultato = await CartellaClinica.updateOne(
                     { threadId: thread.id },
