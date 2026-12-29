@@ -1,6 +1,6 @@
 
 const { SlashCommandBuilder, ChannelType } = require('discord.js');
-const CartellaClinica = require('..database/models/CartellaClinica.js');
+const CartellaClinica = require('../database/models/CartellaClinica');
 
 module.exports = {
     data: new SlashCommandBuilder()
